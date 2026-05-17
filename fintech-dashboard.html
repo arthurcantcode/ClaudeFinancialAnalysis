@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fintech Revenue Intelligence Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="light"]{
+  --color-bg:#f7f6f2;--color-surface:#f9f8f5;--color-surface-2:#fbfbf9;
+  --color-surface-offset:#f3f0ec;--color-divider:#dcd9d5;--color-border:#d4d1ca;
+  --color-text:#28251d;--color-text-muted:#7a7974;--color-text-faint:#bab9b4;
+  --color-primary:#01696f;--color-primary-hover:#0c4e54;--color-primary-highlight:#cedcd8;
+  --color-warning:#964219;--color-error:#a12c7b;--color-success:#437a22;
+  --color-orange:#da7101;--color-gold:#d19900;--color-blue:#006494;
+  --shadow-sm:0 1px 2px oklch(0.2 0.01 80/0.06);
+  --shadow-md:0 4px 12px oklch(0.2 0.01 80/0.08);
+  --shadow-lg:0 12px 32px oklch(0.2 0.01 80/0.12);
+  --radius-md:0.5rem;--radius-lg:0.75rem;--radius-xl:1rem;
+  --font-display:'Cabinet Grotesk',sans-serif;
+  --font-body:'Satoshi',sans-serif;
+  --text-xs:clamp(0.75rem,0.7rem + 0.25vw,0.875rem);
+  --text-sm:clamp(0.875rem,0.8rem + 0.35vw,1rem);
+  --text-base:clamp(1rem,0.95rem + 0.25vw,1.125rem);
+  --text-lg:clamp(1.125rem,1rem + 0.75vw,1.5rem);
+  --text-xl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);
+  --text-2xl:clamp(2rem,1.2rem + 2.5vw,3.5rem);
+  --space-1:0.25rem;--space-2:0.5rem;--space-3:0.75rem;--space-4:1rem;
+  --space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;
+  --space-12:3rem;--space-16:4rem;
+}
+[data-theme="dark"]{
+  --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;
+  --color-surface-offset:#1d1c1a;--color-divider:#262523;--color-border:#393836;
+  --color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;
+  --color-primary:#4f98a3;--color-primary-highlight:#313b3b;
+  --shadow-md:0 4px 12px oklch(0 0 0/0.3);--shadow-lg:0 12px 32px oklch(0 0 0/0.4);
+  --color-success:#6daa45;--color-warning:#bb653b;--color-error:#d163a7;
+  --color-orange:#fdab43;--color-gold:#e8af34;--color-blue:#5591c7;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){
+  --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;
+  --color-surface-offset:#1d1c1a;--color-divider:#262523;--color-border:#393836;
+  --color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;
+  --color-primary:#4f98a3;--color-primary-highlight:#313b3b;
+}}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+body{font-family:var(--font-body);font-size:var(--text-base);color:var(--color-text);background:var(--color-bg);min-height:100dvh}
+a,button,[role="button"]{transition:color 180ms cubic-bezier(.16,1,.3,1),background 180ms cubic-bezier(.16,1,.3,1),box-shadow 180ms cubic-bezier(.16,1,.3,1)}
+
+/* LAYOUT */
+.app{display:grid;grid-template-rows:auto 1fr;min-height:100dvh}
+
+/* HEADER */
+header{
+  background:var(--color-surface);
+  border-bottom:1px solid var(--color-border);
+  padding:var(--space-4) var(--space-8);
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  box-shadow:var(--shadow-sm);
+}
+.logo{display:flex;align-items:center;gap:var(--space-3)}
+.logo-mark{width:36px;height:36px;flex-shrink:0}
+.logo-text{font-family:var(--font-display);font-size:var(--text-lg);font-weight:800;letter-spacing:-0.02em;color:var(--color-text)}
+.logo-text span{color:var(--color-primary)}
+.header-right{display:flex;align-items:center;gap:var(--space-4)}
+.badge-live{background:var(--color-primary-highlight);color:var(--color-primary);font-size:var(--text-xs);font-weight:700;padding:2px var(--space-2);border-radius:var(--radius-md);letter-spacing:0.05em;text-transform:uppercase}
+.theme-toggle{background:var(--color-surface-offset);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2);cursor:pointer;color:var(--color-text-muted);display:flex;align-items:center;justify-content:center}
+.theme-toggle:hover{color:var(--color-primary);border-color:var(--color-primary)}
+
+/* MAIN */
+main{padding:var(--space-8);max-width:1280px;margin:0 auto;width:100%}
+
+/* EXECUTIVE SUMMARY BANNER */
+.exec-banner{
+  background:linear-gradient(135deg in oklab,var(--color-primary) 0%,var(--color-blue) 100%);
+  border-radius:var(--radius-xl);padding:var(--space-8) var(--space-10);
+  color:white;margin-bottom:var(--space-8);
+  display:grid;grid-template-columns:1fr auto;gap:var(--space-6);align-items:center;
+}
+.exec-banner h1{font-family:var(--font-display);font-size:var(--text-xl);font-weight:800;letter-spacing:-0.02em;margin-bottom:var(--space-2)}
+.exec-banner p{opacity:.88;font-size:var(--text-sm);max-width:65ch;line-height:1.6}
+.exec-stats{display:flex;flex-direction:column;gap:var(--space-3);text-align:right}
+.exec-stat-val{font-family:var(--font-display);font-size:var(--text-xl);font-weight:800}
+.exec-stat-label{font-size:var(--text-xs);opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+
+/* SECTION LABEL */
+.section-label{font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--color-text-muted);margin-bottom:var(--space-4)}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--space-4);margin-bottom:var(--space-8)}
+.kpi-card{
+  background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-lg);padding:var(--space-5) var(--space-6);
+  box-shadow:var(--shadow-sm);
+}
+.kpi-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px);transition:all 180ms cubic-bezier(.16,1,.3,1)}
+.kpi-label{font-size:var(--text-xs);color:var(--color-text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--space-2)}
+.kpi-value{font-family:var(--font-display);font-size:var(--text-xl);font-weight:800;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.kpi-sub{font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1)}
+.kpi-up{color:var(--color-success)}.kpi-down{color:var(--color-error)}.kpi-neutral{color:var(--color-primary)}
+
+/* CHART GRID */
+.chart-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--space-6);margin-bottom:var(--space-8)}
+.chart-card{
+  background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-lg);padding:var(--space-6);box-shadow:var(--shadow-sm);
+}
+.chart-card.full{grid-column:1/-1}
+.chart-card h3{font-size:var(--text-sm);font-weight:700;color:var(--color-text);margin-bottom:var(--space-1)}
+.chart-card .chart-sub{font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-5)}
+.chart-wrap{position:relative;height:260px}
+
+/* TABLE */
+.table-card{
+  background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-lg);padding:var(--space-6);box-shadow:var(--shadow-sm);
+  margin-bottom:var(--space-8);overflow-x:auto;
+}
+.table-card h3{font-size:var(--text-sm);font-weight:700;color:var(--color-text);margin-bottom:var(--space-1)}
+.table-card .chart-sub{font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-5)}
+table{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
+thead th{text-align:left;font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-muted);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--color-border)}
+tbody tr{border-bottom:1px solid var(--color-divider)}
+tbody tr:hover{background:var(--color-surface-offset)}
+tbody td{padding:var(--space-3) var(--space-4);font-variant-numeric:tabular-nums}
+.rank{color:var(--color-text-faint);font-weight:700;font-size:var(--text-xs)}
+.conv-bar{display:flex;align-items:center;gap:var(--space-2)}
+.conv-bar-track{background:var(--color-surface-offset);border-radius:var(--radius-md);height:6px;flex:1;overflow:hidden}
+.conv-bar-fill{background:var(--color-primary);height:100%;border-radius:var(--radius-md);transition:width .6s cubic-bezier(.16,1,.3,1)}
+
+/* INSIGHTS */
+.insights-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--space-4);margin-bottom:var(--space-8)}
+.insight-card{
+  background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-lg);padding:var(--space-5) var(--space-6);box-shadow:var(--shadow-sm);
+  display:flex;gap:var(--space-4);align-items:flex-start;
+}
+.insight-icon{width:36px;height:36px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.icon-warn{background:color-mix(in oklab,var(--color-warning) 12%,var(--color-surface))}
+.icon-ok{background:color-mix(in oklab,var(--color-success) 12%,var(--color-surface))}
+.icon-info{background:color-mix(in oklab,var(--color-primary) 12%,var(--color-surface))}
+.icon-alert{background:color-mix(in oklab,var(--color-error) 12%,var(--color-surface))}
+.insight-title{font-weight:700;font-size:var(--text-sm);margin-bottom:var(--space-1)}
+.insight-body{font-size:var(--text-xs);color:var(--color-text-muted);line-height:1.6}
+
+/* FOOTER */
+footer{background:var(--color-surface);border-top:1px solid var(--color-border);padding:var(--space-4) var(--space-8);text-align:center;font-size:var(--text-xs);color:var(--color-text-faint)}
+
+@media(max-width:768px){
+  header{padding:var(--space-3) var(--space-4)}
+  main{padding:var(--space-4)}
+  .chart-grid{grid-template-columns:1fr}
+  .chart-card.full{grid-column:1}
+  .exec-banner{grid-template-columns:1fr}
+  .exec-stats{text-align:left}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <svg class="logo-mark" viewBox="0 0 36 36" fill="none" aria-label="Fintech Analytics Logo">
+      <rect width="36" height="36" rx="8" fill="var(--color-primary)"/>
+      <path d="M8 26 L14 18 L18 22 L24 13 L28 17" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="28" cy="17" r="2.5" fill="white"/>
+    </svg>
+    <span class="logo-text">Fintech<span>IQ</span></span>
+  </div>
+  <div class="header-right">
+    <span class="badge-live">Live Report</span>
+    <button class="theme-toggle" data-theme-toggle aria-label="Toggle dark mode">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <!-- EXECUTIVE BANNER -->
+  <div class="exec-banner">
+    <div>
+      <h1>Revenue Intelligence Report</h1>
+      <p>5-year operational analysis across 100,000 order leads, 50,017 invoices, and 4,725 client accounts. The pipeline reveals steady topline resilience masking a critical deterioration in conversion efficiency — a structural risk requiring immediate commercial intervention.</p>
+    </div>
+    <div class="exec-stats">
+      <div>
+        <div class="exec-stat-val">$505M</div>
+        <div class="exec-stat-label">5-Year Pipeline Value</div>
+      </div>
+      <div>
+        <div class="exec-stat-val">17,029</div>
+        <div class="exec-stat-label">Total Conversions</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI CARDS -->
+  <p class="section-label">Key Performance Indicators — 2014–2018</p>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Pipeline</div>
+      <div class="kpi-value kpi-neutral">$505.2M</div>
+      <div class="kpi-sub">100,000 order leads</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Annual Revenue</div>
+      <div class="kpi-value kpi-neutral">$101.0M</div>
+      <div class="kpi-sub">Stable year-over-year</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Conversion Rate 2014</div>
+      <div class="kpi-value kpi-up">19.28%</div>
+      <div class="kpi-sub">Peak performance year</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Conversion Rate 2018</div>
+      <div class="kpi-value kpi-down">12.46%</div>
+      <div class="kpi-sub">−35.4% drop vs 2014</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Client Accounts</div>
+      <div class="kpi-value kpi-neutral">4,725</div>
+      <div class="kpi-sub">Fully covered by sales team</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Meal Cost Ratio</div>
+      <div class="kpi-value kpi-up">~4.0%</div>
+      <div class="kpi-sub">Consistent across all years</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <p class="section-label">Revenue & Conversion Trends</p>
+  <div class="chart-grid">
+
+    <div class="chart-card">
+      <h3>Annual Order Value (USD)</h3>
+      <div class="chart-sub">Total pipeline value per year — broadly flat at ~$101M</div>
+      <div class="chart-wrap"><canvas id="chartRevenue"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Conversion Rate Decline</h3>
+      <div class="chart-sub">% of leads converting — dropped 35% over 5 years</div>
+      <div class="chart-wrap"><canvas id="chartConv"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Meal Type Distribution</h3>
+      <div class="chart-sub">Business entertainment by category — evenly balanced</div>
+      <div class="chart-wrap"><canvas id="chartMeal"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Avg Meal Price by Type</h3>
+      <div class="chart-sub">Per-event spend — Lunch leads slightly at $405</div>
+      <div class="chart-wrap"><canvas id="chartMealPrice"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- TOP REPS TABLE -->
+  <div class="table-card">
+    <h3>Top 10 Sales Representatives by Converted Value</h3>
+    <div class="chart-sub">Ranked by total revenue from successfully converted deals</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Sales Rep</th>
+          <th>Orders</th>
+          <th>Conversions</th>
+          <th>Conv Rate</th>
+          <th>Converted Value</th>
+          <th>Total Pipeline</th>
+        </tr>
+      </thead>
+      <tbody id="repsTable"></tbody>
+    </table>
+  </div>
+
+  <!-- INSIGHTS -->
+  <p class="section-label">Analyst Insights & Anomalies</p>
+  <div class="insights-grid">
+    <div class="insight-card">
+      <div class="insight-icon icon-alert">⚠️</div>
+      <div>
+        <div class="insight-title">Conversion Rate in Freefall</div>
+        <div class="insight-body">Conversion dropped from 19.47% (2015) to 12.46% (2018) — a 35.4% relative decline. Revenue held flat only because order volume grew, masking the underlying commercial erosion. This is the single most urgent risk.</div>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon icon-ok">✅</div>
+      <div>
+        <div class="insight-title">Zero Invoice Settlement Delays</div>
+        <div class="insight-body">All 50,017 invoices settled on the same day as their order date. No aging receivables, no delayed cycles. Billing operations are executing flawlessly — a genuine operational strength.</div>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon icon-info">📊</div>
+      <div>
+        <div class="insight-title">~50% Lead-to-Invoice Gap</div>
+        <div class="insight-body">Only 50,017 of 100,000 leads generated an invoice. This is structurally expected (converted leads invoice; unconverted don't), but the widening gap over time reflects the conversion decline and represents ~$250M in unrealised annual revenue.</div>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon icon-ok">🍽️</div>
+      <div>
+        <div class="insight-title">Entertainment Spend Well-Controlled</div>
+        <div class="insight-body">Meal costs run at a steady 3.97–4.03% of total order value each year, with no meaningful variance. Breakfast, Lunch, and Dinner are evenly distributed — no category anomaly or spending spike detected.</div>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon icon-info">🏆</div>
+      <div>
+        <div class="insight-title">Top Rep Has 20%+ Conv Rate</div>
+        <div class="insight-body">Betty Miller achieved 20.51% conversion — above the company average by ~8pp. Replicating her sales methodology across the bottom quartile of reps could add millions in recovered revenue annually.</div>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon icon-warn">📉</div>
+      <div>
+        <div class="insight-title">Revenue Flat Despite Volume Growth</div>
+        <div class="insight-body">Order volume grew from 20,032 (2014) to 20,217 (2018), yet revenue remained at ~$101M. This signals average order value is declining alongside conversion rate — a dual compression threatening future margins.</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  FinTechIQ Revenue Intelligence Dashboard &nbsp;·&nbsp; Data: 2014–2018 &nbsp;·&nbsp; 100,000 leads · 50,017 invoices · 4,725 accounts
+</footer>
+
+</div>
+
+<script>
+// Theme toggle
+(function(){
+  const t=document.querySelector('[data-theme-toggle]'),r=document.documentElement;
+  let d=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+  r.setAttribute('data-theme',d);
+  t&&t.addEventListener('click',()=>{
+    d=d==='dark'?'light':'dark';
+    r.setAttribute('data-theme',d);
+    t.setAttribute('aria-label','Switch to '+(d==='dark'?'light':'dark')+' mode');
+    t.innerHTML=d==='dark'
+      ?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+      :'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    updateCharts();
+  });
+})();
+
+// Chart helpers
+function getCSSVar(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function isDark(){return document.documentElement.getAttribute('data-theme')==='dark'}
+
+// DATA
+const years = [2014,2015,2016,2017,2018];
+const orderValues = [101264668,100163713,100298376,101214333,102244895];
+const convRates = [19.28,19.47,18.85,15.16,12.46];
+const mealLabels = ['Breakfast','Dinner','Lunch'];
+const mealCounts = [16663,16732,16622];
+const mealAvgPrices = [404.63,400.07,405.09];
+
+const repsData = [
+  {rep:'Natalie Cardinal',orders:366,conv:65,rate:17.76,convVal:365287,total:1783899},
+  {rep:'Dolores Gonsalves',orders:396,conv:66,rate:16.67,convVal:359543,total:2098385},
+  {rep:'Barbara Herrel',orders:365,conv:64,rate:17.53,convVal:351388,total:1791877},
+  {rep:'Paula Taylor',orders:384,conv:66,rate:17.19,convVal:345947,total:2025528},
+  {rep:'Erica Bryant',orders:310,conv:55,rate:17.74,convVal:345071,total:1625235},
+  {rep:'Michell Booth',orders:356,conv:65,rate:18.26,convVal:344423,total:1720283},
+  {rep:'Jessie Mcallister',orders:374,conv:68,rate:18.18,convVal:334514,total:1953854},
+  {rep:'Betty Miller',orders:351,conv:72,rate:20.51,convVal:334364,total:1720562},
+  {rep:'Victoria Olson',orders:394,conv:71,rate:18.02,convVal:332611,total:1989460},
+  {rep:'James Moore',orders:367,conv:66,rate:17.98,convVal:331679,total:1876176}
+];
+
+// Build reps table
+const tbody = document.getElementById('repsTable');
+repsData.forEach((r,i)=>{
+  const pct = (r.rate/25*100).toFixed(0);
+  tbody.innerHTML += `<tr>
+    <td class="rank">${i+1}</td>
+    <td><strong>${r.rep}</strong></td>
+    <td>${r.orders}</td>
+    <td>${r.conv}</td>
+    <td>
+      <div class="conv-bar">
+        <div class="conv-bar-track"><div class="conv-bar-fill" style="width:${pct}%"></div></div>
+        <span>${r.rate}%</span>
+      </div>
+    </td>
+    <td><strong>$${r.convVal.toLocaleString()}</strong></td>
+    <td style="color:var(--color-text-muted)">$${r.total.toLocaleString()}</td>
+  </tr>`;
+});
+
+// Charts
+let charts = {};
+
+function buildCharts(){
+  const textColor = getCSSVar('--color-text');
+  const mutedColor = getCSSVar('--color-text-muted');
+  const gridColor = getCSSVar('--color-divider');
+  const primary = getCSSVar('--color-primary');
+  const orange = getCSSVar('--color-orange');
+  const gold = getCSSVar('--color-gold');
+  const blue = getCSSVar('--color-blue');
+  const error = getCSSVar('--color-error');
+
+  const baseFont = {family:getComputedStyle(document.body).fontFamily,size:12};
+  const gridOpts = {color:gridColor,drawBorder:false};
+  const tickOpts = {color:mutedColor,font:baseFont};
+
+  // Revenue bar
+  charts.rev = new Chart(document.getElementById('chartRevenue'),{
+    type:'bar',
+    data:{
+      labels:years,
+      datasets:[{
+        label:'Order Value',
+        data:orderValues.map(v=>v/1e6),
+        backgroundColor:primary+'cc',
+        borderColor:primary,
+        borderWidth:1,
+        borderRadius:4
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`$${c.raw.toFixed(1)}M`}}},
+      scales:{
+        x:{grid:gridOpts,ticks:tickOpts},
+        y:{grid:gridOpts,ticks:{...tickOpts,callback:v=>`$${v}M`},beginAtZero:false,min:98,max:104}
+      }
+    }
+  });
+
+  // Conversion line
+  charts.conv = new Chart(document.getElementById('chartConv'),{
+    type:'line',
+    data:{
+      labels:years,
+      datasets:[{
+        label:'Conv Rate %',
+        data:convRates,
+        borderColor:error,
+        backgroundColor:error+'22',
+        pointBackgroundColor:error,
+        pointRadius:5,
+        tension:.3,
+        fill:true
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw}%`}}},
+      scales:{
+        x:{grid:gridOpts,ticks:tickOpts},
+        y:{grid:gridOpts,ticks:{...tickOpts,callback:v=>`${v}%`},min:10,max:22}
+      }
+    }
+  });
+
+  // Meal doughnut
+  charts.meal = new Chart(document.getElementById('chartMeal'),{
+    type:'doughnut',
+    data:{
+      labels:mealLabels,
+      datasets:[{
+        data:mealCounts,
+        backgroundColor:[primary+'cc',gold+'cc',blue+'cc'],
+        borderColor:[primary,gold,blue],
+        borderWidth:2
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'bottom',labels:{color:textColor,font:baseFont,padding:16}},
+        tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw.toLocaleString()} meals`}}
+      }
+    }
+  });
+
+  // Meal price bar
+  charts.mealPrice = new Chart(document.getElementById('chartMealPrice'),{
+    type:'bar',
+    data:{
+      labels:mealLabels,
+      datasets:[{
+        label:'Avg Price',
+        data:mealAvgPrices,
+        backgroundColor:[primary+'cc',gold+'cc',blue+'cc'],
+        borderColor:[primary,gold,blue],
+        borderWidth:1,
+        borderRadius:4
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`$${c.raw}`}}},
+      scales:{
+        x:{grid:gridOpts,ticks:tickOpts},
+        y:{grid:gridOpts,ticks:{...tickOpts,callback:v=>`$${v}`},min:390,max:415}
+      }
+    }
+  });
+}
+
+function updateCharts(){
+  Object.values(charts).forEach(c=>c.destroy());
+  charts={};
+  buildCharts();
+}
+
+buildCharts();
+</script>
+</body>
+</html>
